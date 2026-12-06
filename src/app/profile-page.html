@@ -1,0 +1,26 @@
+<main class="profile-page">
+  <header class="profile-header">
+    <a class="brand" routerLink="/chat"><span class="brand-mark">✦</span> TripDNA</a>
+    <a class="back-link" routerLink="/chat">← Back to trips</a>
+  </header>
+  <section class="profile-content">
+    <span class="eyebrow">YOUR ACCOUNT</span>
+    <h1>Profile</h1>
+    <p class="profile-intro">Manage your TripDNA account details.</p>
+    @if (profile(); as user) {
+      <article class="profile-card">
+        <div class="profile-avatar">{{ user.full_name.charAt(0) }}</div>
+        <div class="profile-details">
+          <div><small>Full name</small><strong>{{ user.full_name }}</strong></div>
+          <div><small>Email address</small><strong>{{ user.email }}</strong></div>
+          <div><small>Account status</small><strong>{{ user.is_verified ? 'Verified' : 'Not verified' }}</strong></div>
+        </div>
+      </article>
+    } @else if (error()) {
+      <p class="profile-error">{{ error() }}</p>
+    } @else {
+      <p class="profile-loading">Loading your profile…</p>
+    }
+    <button class="sign-out-button" (click)="logout()">Sign out</button>
+  </section>
+</main>

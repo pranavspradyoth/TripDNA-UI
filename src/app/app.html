@@ -1,0 +1,123 @@
+@if (!authenticated()) {
+  <main class="auth-page">
+    <section class="auth-visual">
+      <div class="brand"><span class="brand-mark">✦</span> TripDNA</div>
+      <div class="hero-copy">
+        <span class="eyebrow">AI TRAVEL PLANNER</span>
+        <h1>Every trip should feel<br><em>made for you.</em></h1>
+        <p>Tell us your destination, days and budget. We’ll shape the rest.</p>
+      </div>
+      <div class="sun"></div>
+    </section>
+    <section class="auth-form-wrap">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button [class.active]="authMode() === 'login'" (click)="goToAuth('login')">Sign in</button>
+          <button [class.active]="authMode() === 'register'" (click)="goToAuth('register')">Create account</button>
+        </div>
+        <h2>{{ authMode() === 'login' ? 'Welcome back' : 'Start your journey' }}</h2>
+        <p class="muted">{{ authMode() === 'login' ? 'Continue planning your next adventure.' : 'Create a free account to save every itinerary.' }}</p>
+        @if (authMode() === 'register') {
+          <label>Full name<input [(ngModel)]="fullName" placeholder="Enter your fullname"></label>
+        }
+        <label>Email address<input type="email" [(ngModel)]="email" placeholder="you@example.com"></label>
+        <label>Password<input type="password" [(ngModel)]="password" placeholder="At least 8 characters"></label>
+        @if (authError) { <div class="auth-error">{{ authError }}</div> }
+        <button class="primary-button" (click)="submitAuth()">{{ authMode() === 'login' ? 'Sign in' : 'Create account' }}</button>
+      </div>
+    </section>
+  </main>
+} @else {
+  <main class="app-shell">
+    @if (sidebarOpen()) {
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">✦</span> TripDNA</div>
+        <button class="new-trip" (click)="newSession()"><span>＋</span> New trip</button>
+        <div class="sidebar-label">RECENT TRIPS</div>
+        <div class="session-list">
+          @for (session of sessions(); track session.id) {
+            <button class="session-item" [class.active]="activeSession()?.id === session.id" (click)="openSession(session.id)">
+              <span class="session-icon">⌖</span>
+              <span><strong>{{ session.title }}</strong><small>{{ session.created_at | date:'MMM d' }}</small></span>
+            </button>
+          }
+        </div>
+        <button class="profile" routerLink="/profile">
+          <span class="avatar">{{ userName.charAt(0) }}</span>
+          <span><strong>{{ userName }}</strong><small>View profile</small></span>
+          <span>•••</span>
+        </button>
+      </aside>
+    }
+    <section class="workspace">
+      <header class="topbar">
+        <button class="icon-button" (click)="sidebarOpen.set(!sidebarOpen())">☰</button>
+        <div><span class="status-dot"></span><strong>{{ activeSession()?.title || 'New trip' }}</strong></div>
+        <button class="icon-button">⋯</button>
+      </header>
+      <div class="chat-layout" [class.has-itinerary]="itinerary()">
+        <section class="chat-pane">
+          <div class="messages">
+            @if (!messages().length) {
+              <div class="welcome-message">
+                <div class="welcome-icon">✦</div>
+                <h1>Where are we going?</h1>
+                <p>Tell me about your dream trip.</p>
+              </div>
+              <div class="prompt-grid">
+                <button (click)="draft = 'Plan a 3-day beach trip to Goa for ₹15000'; sendMessage()"><span>🏖️</span><strong>Beach escape</strong><small>3 days · ₹15,000</small></button>
+                <button (click)="draft = 'Plan a 5-day cultural trip to Jaipur for ₹25000'; sendMessage()"><span>🏛️</span><strong>Culture & history</strong><small>5 days · ₹25,000</small></button>
+                <button (click)="draft = 'Plan a 4-day mountain trip to Manali for ₹30000'; sendMessage()"><span>🏔️</span><strong>Mountain adventure</strong><small>4 days · ₹30,000</small></button>
+              </div>
+            }
+            @for (message of messages(); track $index) {
+              <div class="message" [class.user]="message.role === 'user'">
+                @if (message.role === 'assistant') { <div class="bot-avatar">✦</div> }
+                <div class="bubble">
+                  {{ message.content }}
+                  @if (message.retryMessage) {
+                    <button class="retry-button" [disabled]="loading()" (click)="retryFailedMessage(message.retryMessage)">Retry</button>
+                  }
+                </div>
+              </div>
+            }
+            @if (loading()) { <div class="message"><div class="bot-avatar">✦</div><div class="typing"><i></i><i></i><i></i></div></div> }
+          </div>
+          <div class="composer-wrap">
+            <div class="composer">
+              <button class="attach">＋</button>
+              <input [(ngModel)]="draft" (keydown.enter)="sendMessage()" placeholder="Describe your perfect trip...">
+              <button class="send" (click)="sendMessage()">➤</button>
+            </div>
+            <small>TripDNA can make mistakes. Check opening hours and prices.</small>
+          </div>
+        </section>
+        @if (itinerary()) {
+          <section class="itinerary-pane">
+            <div class="itinerary-hero">
+              <span class="eyebrow">YOUR ITINERARY</span>
+              <h2>{{ itinerary().destination }}</h2>
+              <p>{{ itinerary().number_of_days }} days · {{ itinerary().currency }} {{ itinerary().budget | number }}</p>
+            </div>
+            <div class="itinerary-actions"><button>⇩ PDF</button><button>▱ DOCX</button><button>✉ Email</button></div>
+            <div class="day-list">
+              @for (day of itinerary().days; track day.day) {
+                <article class="day-card">
+                  <div class="day-number">DAY {{ day.day }}</div>
+                  <h3>{{ day.title }}</h3>
+                  @for (activity of day.activities; track activity.name) {
+                    <div class="activity">
+                      <span class="activity-dot"></span>
+                      <div><strong>{{ activity.name }}</strong><small>{{ activity.type }} · {{ activity.duration }}</small></div>
+                      <a [href]="activity.map_url" target="_blank" rel="noopener">↗</a>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </section>
+  </main>
+}
